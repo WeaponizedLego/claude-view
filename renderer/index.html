@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-view</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/nebula.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="nb">
+<main class="nb-dash">
+
+  <header class="topbar">
+    <span class="nb-badge">CV</span>
+    <span class="nb-panel-title">claude · mission control</span>
+    <span class="live" id="liveTag"><span class="nb-dot nb-dot--pulse" id="liveDot"></span><span id="liveText">CONNECTING</span></span>
+    <span class="nb-label" id="watching"></span>
+    <div class="controls">
+      <div class="nb-btns" role="group" aria-label="Focus">
+        <button type="button" class="nb-btn" id="followBtn" aria-pressed="true" title="Follow whichever session is most active">follow active</button>
+      </div>
+      <div class="nb-btns">
+        <button type="button" class="nb-btn" id="themeBtn" title="Cycle colour theme">theme · violet</button>
+        <button type="button" class="nb-btn" id="topBtn" aria-pressed="false" title="Keep the window above others">pin on top</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="nb-grid" id="grid">
+
+    <!-- KPIs -->
+    <section class="nb-panel nb-col-3" id="p-calls">
+      <header class="nb-panel-head"><span class="nb-badge">01</span><h2 class="nb-panel-title">tool calls</h2><span class="nb-panel-meta"><span class="nb-delta" id="callsDelta">–</span></span></header>
+      <div class="nb-panel-body">
+        <div class="nb-between kpi-row"><span class="nb-display nb-display--md" id="calls" data-nb-flash="0.4">0</span><span class="nb-label">/ min</span></div>
+        <div class="nb-chart" data-nb-chart data-nb-mini id="callsSpark" data-nb-window="120"></div>
+        <div class="nb-between nb-sm"><span><span class="nb-t3">seen</span> <span class="nb-t1" id="callsTotal" data-nb-flash="0">0</span></span><span><span class="nb-t3">errors</span> <span class="nb-t1" id="errTotal" data-nb-flash="0">0</span></span></div>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-3" id="p-tokens">
+      <header class="nb-panel-head"><span class="nb-badge">02</span><h2 class="nb-panel-title">tokens out</h2><span class="nb-panel-meta" id="thinkMeta">thinking 0 s/min</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-between kpi-row"><span class="nb-display nb-display--md" id="tokens" data-nb-format="compact" data-nb-flash="0.4">0</span><span class="nb-label">/ min</span></div>
+        <div class="nb-chart" data-nb-chart data-nb-mini id="tokSpark" data-nb-colors="accent" data-nb-window="120"></div>
+        <div class="nb-between nb-sm"><span><span class="nb-t3">seen</span> <span class="nb-t1" id="tokTotal" data-nb-format="compact" data-nb-flash="0">0</span></span><span><span class="nb-t3">turns</span> <span class="nb-t1" id="turnTotal" data-nb-flash="0">0</span></span></div>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-3" id="p-agents">
+      <header class="nb-panel-head"><span class="nb-badge">03</span><h2 class="nb-panel-title">agents live</h2><span class="nb-panel-meta" id="agentsMeta">–</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-between kpi-row"><span class="nb-display nb-display--md" id="live" data-nb-flash="0">0</span><span class="nb-label">working</span></div>
+        <div class="nb-chart" data-nb-chart data-nb-mini id="liveSpark" data-nb-colors="primary-hi" data-nb-window="120"></div>
+        <div class="nb-between nb-sm"><span><span class="nb-t3">sessions</span> <span class="nb-t1" id="sessCount" data-nb-flash="0">0</span></span><span><span class="nb-t3">subagents</span> <span class="nb-t1" id="subCount" data-nb-flash="0">0</span></span></div>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-3" id="p-ctx">
+      <header class="nb-panel-head"><span class="nb-badge">04</span><h2 class="nb-panel-title">context</h2><span class="nb-panel-meta" id="ctxMeta">–</span></header>
+      <div class="nb-panel-body">
+        <div class="split-kpi">
+          <div class="nb-ring" id="ctxRing" data-nb-ring="28" data-nb-gauge="0" style="max-width:118px">
+            <div class="nb-ring-center"><div class="nb-ring-value" style="font-size:24px"><span id="ctxPct" data-nb-flash="0">0</span><span class="nb-t3" style="font-size:13px">%</span></div></div>
+          </div>
+          <div class="nb-stack-sm">
+            <div class="nb-label">window filled</div>
+            <div class="nb-xl"><span id="ctxTok" data-nb-format="compact" data-nb-flash="0">0</span></div>
+            <div class="nb-label nb-mt-1">model</div>
+            <div class="nb-strong nb-sm nb-truncate" id="model">–</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- swarm + now -->
+    <section class="nb-panel nb-col-8" id="p-swarm">
+      <header class="nb-panel-head">
+        <span class="nb-badge">05</span><h2 class="nb-panel-title">swarm</h2>
+        <span class="nb-panel-meta nb-legend"><span style="--nb-swatch:var(--nb-primary-hi)">tool call</span><span style="--nb-swatch:var(--nb-accent)">agent ↔ agent</span><span style="--nb-swatch:var(--nb-bad)">error</span></span>
+      </header>
+      <div class="nb-panel-body" style="padding:0" id="topoHost"></div>
+      <footer class="nb-panel-foot nb-label" id="swarmFoot">claude in the middle · sessions and their subagents · tools around the edge</footer>
+    </section>
+
+    <section class="nb-panel nb-col-4" id="p-now">
+      <header class="nb-panel-head"><span class="nb-badge">06</span><h2 class="nb-panel-title">now</h2><span class="nb-panel-meta" id="nowMeta">–</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-stack-sm">
+          <div class="nb-eyebrow nb-truncate" id="nowProject">no session yet</div>
+          <h3 class="nb-h nb-truncate" id="nowTitle">waiting for Claude</h3>
+        </div>
+        <div class="now-state">
+          <span class="nb-dot" id="nowDot"></span>
+          <div class="nb-stack-sm" style="min-width:0;flex:1">
+            <div class="nb-xl nb-truncate" id="nowVerb">idle</div>
+            <div class="nb-file" id="nowDetail">&nbsp;</div>
+          </div>
+          <div class="nb-label nb-right" id="nowTimer"></div>
+        </div>
+        <div>
+          <div class="nb-label" style="margin-bottom:4px">subagents</div>
+          <ul class="nb-list subs" id="subs"></ul>
+        </div>
+        <div class="nb-term term" id="term"></div>
+      </div>
+    </section>
+
+    <!-- activity + tasks -->
+    <section class="nb-panel nb-col-8" id="p-activity">
+      <header class="nb-panel-head">
+        <span class="nb-badge">07</span><h2 class="nb-panel-title">activity</h2>
+        <span class="nb-panel-meta nb-legend" id="catLegend"></span>
+      </header>
+      <div class="nb-panel-body">
+        <div class="nb-chart" id="activity" data-nb-chart data-nb-stack data-nb-series="read|edit|bash|web|agents|other" data-nb-colors="primary|accent|warn|ok|accent-hi|text-3" data-nb-window="900" data-nb-unit="calls/min" style="--nb-chart-min:200px"></div>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-4" id="p-tasks">
+      <header class="nb-panel-head"><span class="nb-badge">08</span><h2 class="nb-panel-title">task list</h2><span class="nb-panel-meta" id="taskMeta">–</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-meter">
+          <div class="nb-meter-head"><span class="nb-truncate" id="taskIntro">no task list in this session yet</span><span id="taskCount"></span></div>
+          <div class="nb-bar nb-bar--gradient" id="taskBar"></div>
+        </div>
+        <ul class="nb-checklist tasks" id="tasks"></ul>
+      </div>
+    </section>
+
+    <!-- streams -->
+    <section class="nb-panel nb-col-5 toolfeed" id="p-tools">
+      <header class="nb-panel-head"><span class="nb-badge">09</span><h2 class="nb-panel-title">tool stream</h2><span class="nb-panel-meta">every call, all sessions</span></header>
+      <div class="nb-panel-body" style="gap:4px">
+        <div class="nb-feed-head"><span>time</span><span>agent</span><span>tool</span><span>detail</span></div>
+        <ul class="nb-feed nb-scroll" id="toolFeed" data-nb-feed data-nb-max="60" data-nb-rate="12" style="--nb-scroll-min:250px"></ul>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-4 commfeed" id="p-comms">
+      <header class="nb-panel-head"><span class="nb-badge">10</span><h2 class="nb-panel-title">comms</h2><span class="nb-panel-meta">you · agents · system</span></header>
+      <div class="nb-panel-body" style="gap:4px">
+        <div class="nb-feed-head"><span>time</span><span>route</span><span>message</span></div>
+        <ul class="nb-feed nb-scroll" id="commFeed" data-nb-feed data-nb-max="40" data-nb-rate="6" style="--nb-scroll-min:250px"></ul>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-3" id="p-rank">
+      <header class="nb-panel-head"><span class="nb-badge">11</span><h2 class="nb-panel-title">toolbox</h2><span class="nb-panel-meta">last 30 min</span></header>
+      <div class="nb-panel-body">
+        <ol class="nb-rank" id="rank"></ol>
+      </div>
+    </section>
+
+    <!-- sessions + heat -->
+    <section class="nb-panel nb-col-7" id="p-sessions">
+      <header class="nb-panel-head"><span class="nb-badge">12</span><h2 class="nb-panel-title">sessions</h2><span class="nb-panel-meta">click one to focus it</span></header>
+      <div class="nb-panel-body">
+        <table class="nb-table sessions" id="sessions">
+          <thead><tr><th>session</th><th>state</th><th class="nb-r">agents</th><th class="nb-r">tools</th><th class="nb-r">tokens</th><th class="nb-r">ctx</th><th class="nb-r">last</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-5" id="p-heat">
+      <header class="nb-panel-head"><span class="nb-badge">13</span><h2 class="nb-panel-title">tool heatmap</h2><span class="nb-panel-meta">30 min × 30 s</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-heat" id="heat" data-nb-heat data-nb-rows="other|mcp|plan|agents|browser|web|bash|edit|read" data-nb-cols="60" style="--nb-heat-min:200px"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="vendor/nebula.js" data-nb-manual></script>
+<script src="app.js"></script>
+</body>
+</html>

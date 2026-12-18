@@ -1,0 +1,15 @@
+{
+  "name": "claude-view",
+  "version": "0.1.0",
+  "description": "A glowing HUD that watches what Claude is doing in your local sessions. Pure visual fluff, real data.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dump": "node watcher.js"
+  },
+  "license": "GPL-3.0",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
