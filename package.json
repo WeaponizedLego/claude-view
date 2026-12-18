@@ -6,10 +6,12 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "demo": "node scripts/demo.js",
     "dump": "node watcher.js"
   },
   "license": "GPL-3.0",
   "devDependencies": {
-    "electron": "^45.8.2"
-  }
+    "electron": "^45.0.0"
+  },
+  "packageManager": "pnpm@12.18.0"
 }

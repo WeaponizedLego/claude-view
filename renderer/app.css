@@ -1,10 +1,12 @@
 html, body { margin: 0; }
+/* a notch larger than Nebula's defaults; the window zoom (⌘+ / ⌘−) scales the rest */
+.nb { --nb-fs-xs: 11px; --nb-fs-sm: 12px; --nb-fs: 13px; --nb-fs-md: 14px; --nb-fs-lg: 19px; --nb-fs-xl: 28px; --nb-row: 24px; }
 body { overflow-x: hidden; }
 
 /* window chrome: the top bar is the drag handle, leave room for the traffic lights */
 .topbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 4px 2px 12px 76px; -webkit-app-region: drag; user-select: none; }
 .topbar button, .topbar a { -webkit-app-region: no-drag; }
-.live { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--nb-text-3); }
+.live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--nb-text-3); }
 .live.is-live { color: var(--nb-ok); }
 .live.is-live .nb-dot { background: var(--nb-ok); color: var(--nb-ok); }
 .live.is-idle { color: var(--nb-warn); }
@@ -15,7 +17,11 @@ body { overflow-x: hidden; }
 .split-kpi { display: grid; grid-template-columns: minmax(84px, 118px) minmax(0, 1fr); gap: 14px; align-items: center; flex: 1; }
 
 /* swarm graph host (the graph is rebuilt when agents come and go) */
-#p-swarm .nb-panel-body { min-height: 430px; }
+#p-swarm .nb-panel-body { min-height: 470px; }
+.cluster-host, .galaxy-host { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.cluster-host[hidden], .galaxy-host[hidden], .nb-legend[hidden] { display: none; }
+.cluster-host > canvas { position: absolute; inset: 0; display: block; }
+.view-btns .nb-btn { min-height: 22px; padding: 0 8px; }
 .topo-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; animation: topo-in .9s var(--nb-ease); }
 @keyframes topo-in { from { opacity: 0; } }
 #p-swarm.is-busy { border-color: var(--nb-line-hi); box-shadow: var(--nb-glow); }

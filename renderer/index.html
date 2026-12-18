@@ -21,6 +21,11 @@
       <div class="nb-btns" role="group" aria-label="Focus">
         <button type="button" class="nb-btn" id="followBtn" aria-pressed="true" title="Follow whichever session is most active">follow active</button>
       </div>
+      <div class="nb-btns" role="group" aria-label="Text size">
+        <button type="button" class="nb-btn" id="zoomOut" title="Smaller (⌘−)">A−</button>
+        <button type="button" class="nb-btn" id="zoomReset" title="Default size (⌘0)">100%</button>
+        <button type="button" class="nb-btn" id="zoomIn" title="Bigger (⌘+)">A+</button>
+      </div>
       <div class="nb-btns">
         <button type="button" class="nb-btn" id="themeBtn" title="Cycle colour theme">theme · violet</button>
         <button type="button" class="nb-btn" id="topBtn" aria-pressed="false" title="Keep the window above others">pin on top</button>
@@ -79,9 +84,17 @@
     <section class="nb-panel nb-col-8" id="p-swarm">
       <header class="nb-panel-head">
         <span class="nb-badge">05</span><h2 class="nb-panel-title">swarm</h2>
-        <span class="nb-panel-meta nb-legend"><span style="--nb-swatch:var(--nb-primary-hi)">tool call</span><span style="--nb-swatch:var(--nb-accent)">agent ↔ agent</span><span style="--nb-swatch:var(--nb-bad)">error</span></span>
+        <div class="nb-btns view-btns" role="group" aria-label="Swarm view">
+          <button type="button" class="nb-btn" data-view="cluster" aria-pressed="true">cluster</button>
+          <button type="button" class="nb-btn" data-view="galaxy" aria-pressed="false">galaxy</button>
+        </div>
+        <span class="nb-panel-meta nb-legend" id="swarmLegend"><span style="--nb-swatch:var(--nb-primary-hi)">read</span><span style="--nb-swatch:var(--nb-accent)">edit</span><span style="--nb-swatch:var(--nb-warn)">bash</span><span style="--nb-swatch:var(--nb-accent-hi)">agent ↔ agent</span><span style="--nb-swatch:var(--nb-bad)">error</span></span>
+        <span class="nb-panel-meta nb-legend" id="galaxyLegend" hidden><span style="--nb-swatch:var(--nb-primary-hi)">tool call</span><span style="--nb-swatch:var(--nb-accent)">agent ↔ agent</span><span style="--nb-swatch:var(--nb-bad)">error</span></span>
       </header>
-      <div class="nb-panel-body" style="padding:0" id="topoHost"></div>
+      <div class="nb-panel-body" style="padding:0" id="topoHost">
+        <div class="cluster-host" id="clusterHost"></div>
+        <div class="galaxy-host" id="galaxyHost" hidden></div>
+      </div>
       <footer class="nb-panel-foot nb-label" id="swarmFoot">claude in the middle · sessions and their subagents · tools around the edge</footer>
     </section>
 
@@ -175,6 +188,7 @@
 </main>
 
 <script src="vendor/nebula.js" data-nb-manual></script>
+<script src="cluster.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -53,6 +53,8 @@
     durations: new Map(),  // tool name → [ms, count]
     pending: new Map(),    // tool_use id → { t, sid, aid, name, cat }
     totals: { tools: 0, errors: 0, tokens: 0, turns: 0 },
+    files: new Map(),      // path → { path, sid, last, reads, edits }
+    links: [],             // recent calls { from: 'sid/aid', cat, path, t } for the cluster's standing lines
     focus: null, pinned: false,
   };
 
@@ -99,6 +101,7 @@
   }
 
   function syncGraph(force) {
+    if (view !== 'galaxy') return;
     const members = graphMembers();
     const keys = new Map(), used = new Set(RESERVED);
     const uniq = base => { let k = clean(base).toLowerCase() || 'session', n = 2; const b = k; while (used.has(k)) k = `${b}·${n++}`; used.add(k); return k; };
@@ -116,7 +119,7 @@
       return;
     }
 
-    const host = $('topoHost');
+    const host = $('galaxyHost');
     const wrap = el('div', 'topo-wrap');
     const g = el('div', 'nb-graph');
     g.setAttribute('data-nb-graph', '');
@@ -140,7 +143,9 @@
 
   // a and b are agents or fixed node keys ('you', 'claude', a tool category). Keys are resolved
   // when the pulse fires, so one aimed at an agent that is not drawn yet waits for the rebuild.
-  function pulseAgents(s, a, b, kind) {
+  function pulseAgents(s, a, b, kind, path) {
+    toCluster(s, a, b, kind, path);
+    if (view !== 'galaxy') return;
     const go = () => {
       const ka = typeof a === 'string' ? a : agentKey(s, a), kb = typeof b === 'string' ? b : agentKey(s, b);
       if (!ka || !kb || !graph.api) return false;
@@ -151,13 +156,95 @@
   }
   let focusedKey = '';
   function focusGraph() {
-    if (!graph.api || !S.focus) return;
+    if (view !== 'galaxy' || !graph.api || !S.focus) return;
     const s = S.sessions.get(S.focus); if (!s) return;
     let best = s.agents.get('main');
     for (const a of s.agents.values()) if (isLive(a) && a.last > best.last) best = a;
     const k = agentKey(s, best) || sessKey(s);
     if (k && k !== focusedKey) { focusedKey = k; graph.api.focus(k); }
   }
+
+  /* ---------------------------------------------------------------- follow
+     Auto-follow moves to another session only once the current one has been quiet for a
+     while, so two busy sessions don't make every panel flick back and forth. */
+  const FOLLOW_QUIET_MS = 20e3;
+  function follow(s) {
+    if (S.pinned || S.focus === s.id) return;
+    const cur = S.focus && S.sessions.get(S.focus);
+    if (!cur || Date.now() - cur.last > FOLLOW_QUIET_MS) S.focus = s.id;
+  }
+
+  /* ---------------------------------------------------------------- cluster view */
+  let view = localStorage.getItem('cv-view') === 'galaxy' ? 'galaxy' : 'cluster';
+  const cluster = createCluster($('clusterHost'), { onPick: id => pickSession(id) });
+
+  function chipState(a) {
+    if (isLive(a)) return a.state === 'tool' ? 'work' : 'think';
+    if (a.main && a.state === 'wait') return 'wait';
+    return a.done ? 'done' : 'idle';
+  }
+  function chipDetail(a, st) {
+    if (st === 'work' && a.tool) return a.tool.name + (a.tool.detail ? ' · ' + a.tool.detail : '');
+    if (st === 'think') return a.state === 'say' ? 'writing…' : 'thinking…';
+    if (st === 'wait') return 'waiting for you';
+    if (st === 'done') return 'done · ' + (a.desc || 'finished');
+    return a.desc || (a.last ? 'idle · ' + ago(a.last) : 'idle');
+  }
+  function relPath(p, s) {
+    const cwd = s && s.cwd;
+    if (cwd && p.startsWith(cwd + '/')) return projectLabel(cwd, s.dir) + '/' + p.slice(cwd.length + 1);
+    return p.replace(/^\/Users\/[^/]+/, '~');
+  }
+  function clusterModel() {
+    const now = Date.now();
+    let list = [...S.sessions.values()].filter(s => s.last && (now - s.last < 20 * 60e3 || s.id === S.focus));
+    if (!list.length) list = [...S.sessions.values()].filter(s => s.last);
+    list = list.sort((a, b) => b.last - a.last).slice(0, 8).sort((a, b) => a.born - b.born);   // stable: oldest first
+    const sessions = list.map((s, i) => {
+      // running subagents, plus finished ones for a few minutes so you see them wind down
+      const subs = [...s.agents.values()].filter(a => !a.main && a.last && (isLive(a) || now - a.last < 3 * 60e3)).sort((a, b) => a.born - b.born).slice(-11);
+      const agents = [s.agents.get('main'), ...subs].map(a => {
+        const st = chipState(a);
+        return { id: a.id, main: a.main, label: a.main ? 'main · ' + (s.model || 'claude').replace(/^claude-/, '') : subLabel(a), state: st, detail: chipDetail(a, st) };
+      });
+      const lab = projectLabel(s.cwd, s.dir);
+      return { id: s.id, label: lab, short: lab.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || 'S', title: s.title, focused: s.id === S.focus, agents };
+    });
+    const files = [...S.files.values()].filter(f => now - f.last < 30 * 60e3).map(f => {
+      const r = relPath(f.path, S.sessions.get(f.sid)), cut = r.lastIndexOf('/');
+      return { path: f.path, dir: cut > 0 ? r.slice(0, cut) : '.', name: r.slice(cut + 1), last: f.last, reads: f.reads, edits: f.edits };
+    });
+    const seen = new Map();
+    for (const l of S.links) if (now - l.t < 10 * 60e3) seen.set(l.from + '|' + l.cat + '|' + (l.path || ''), l);
+    const links = [...seen.values()].slice(-160);
+    return { sessions, files, links };
+  }
+  function clusterUpdate() {
+    if (view !== 'cluster') return;
+    const m = clusterModel();
+    cluster.update(m);
+    const n = m.sessions.reduce((k, s) => k + s.agents.length, 0);
+    $('swarmFoot').textContent = `${m.sessions.length} session${m.sessions.length === 1 ? '' : 's'} · ${n} container${n === 1 ? '' : 's'} · ${m.files.length} file${m.files.length === 1 ? '' : 's'} touched in the last 30 min · click a session to pin it`;
+  }
+  // translate a pulse between agents / tools / you into the cluster's animations
+  function toCluster(s, a, b, kind, path) {
+    if (view !== 'cluster') return;
+    const isAgent = x => x && typeof x === 'object';
+    clusterUpdate();          // make sure a brand-new container is laid out before something flies to it
+    if (isAgent(a) && typeof b === 'string' && CATS.includes(b)) cluster.call(s.id, a.id, b, path);
+    else if (typeof a === 'string' && CATS.includes(a) && isAgent(b)) cluster.error(s.id, b.id, a);
+    else if (isAgent(a) && isAgent(b)) cluster.comm(s.id, a.id, b.id);
+    else if ((a === 'you' || a === 'claude') && isAgent(b)) cluster.prompt(s.id);
+    else if (isAgent(a) && b === 'you') cluster.toYou(s.id, a.id);
+  }
+  function setView(v) {
+    view = v; localStorage.setItem('cv-view', v);
+    $('clusterHost').hidden = v !== 'cluster'; $('galaxyHost').hidden = v !== 'galaxy';
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    $('swarmLegend').hidden = v !== 'cluster'; $('galaxyLegend').hidden = v !== 'galaxy';
+    if (v === 'galaxy') syncGraph(true); else clusterUpdate();
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 
   /* ---------------------------------------------------------------- feeds */
   function toolRow(s, a, e) {
@@ -176,7 +263,9 @@
     if (ACTIVE_KINDS.has(e.k)) {
       if (e.t > a.last) a.last = e.t;
       if (e.t > s.last) s.last = e.t;
-      if (live && !S.pinned && e.k !== 'tool_end') S.focus = s.id;
+      if (!a.born || e.t < a.born) a.born = e.t;
+      if (!s.born || e.t < s.born) s.born = e.t;
+      if (live && e.k !== 'tool_end') follow(s);
       if (e.a !== 'main' && e.k !== 'turn_end' && e.k !== 'agent_prompt') a.done = false;
     }
     switch (e.k) {
@@ -199,7 +288,14 @@
         S.toolLog.push({ t: e.t, cat: e.cat, name: e.name });
         S.pending.set(e.id, { t: e.t, sid: s.id, aid: a.id, name: e.name, cat: e.cat });
         addLine(s, 'is-tool', (a.main ? '' : subLabel(a) + ' · ') + e.name + (e.detail ? ' · ' + e.detail : ''));
-        if (live) { pulseAgents(s, a, e.cat, e.cat === 'edit' || e.cat === 'agents' ? 'accent' : 'ok'); toolRow(s, a, e); }
+        S.links.push({ from: s.id + '/' + a.id, cat: e.cat, path: e.path, t: e.t });
+        if (e.path) {
+          let f = S.files.get(e.path);
+          if (!f) { f = { path: e.path, sid: s.id, last: 0, reads: 0, edits: 0 }; S.files.set(e.path, f); }
+          f.last = Math.max(f.last, e.t); f.sid = s.id;
+          if (e.cat === 'edit') f.edits++; else f.reads++;
+        }
+        if (live) { pulseAgents(s, a, e.cat, e.cat === 'edit' || e.cat === 'agents' ? 'accent' : 'ok', e.path); toolRow(s, a, e); }
         else S.replayTools.push([s, a, e]);
         break;
       }
@@ -314,6 +410,8 @@
     const cut = Date.now() - 32 * 60e3;
     for (const log of [S.toolLog, S.tokLog, S.thinkLog]) { let i = 0; while (i < log.length && log[i].t < cut) i++; if (i) log.splice(0, i); }
     for (const [id, p] of S.pending) if (Date.now() - p.t > 30 * 60e3) S.pending.delete(id);
+    { let i = 0; const lc = Date.now() - 10 * 60e3; while (i < S.links.length && S.links[i].t < lc) i++; if (i) S.links.splice(0, i); }
+    for (const [p, f] of S.files) if (f.last < cut) S.files.delete(p);
   }
   const seriesAt = T => SERIES.map(sr => countSince(S.toolLog, T - ACT_WIN, T, x => sr.cats.includes(x.cat) ? 1 : 0));
   const heatAt = T => HEAT_ROWS.map(c => countSince(S.toolLog, T - 30e3, T, x => x.cat === c ? 1 : 0));
@@ -371,10 +469,7 @@
     prevCalls = calls;
   }
 
-  function contextSize(model, ctx) {
-    if (/\[1m\]|1m/i.test(model) || ctx > 200e3) return 1e6;
-    return 200e3;
-  }
+  const CONTEXT_WINDOW = 1e6;   // every session runs with the 1M-token window
 
   let lastLinesVer = -1, lastLinesSid = null, typing = null;
   function renderNow() {
@@ -423,7 +518,7 @@
     }
 
     // context gauge
-    const ctx = s.ctx || 0, max = contextSize(s.model, ctx);
+    const ctx = s.ctx || 0, max = CONTEXT_WINDOW;
     Nebula.set('#ctxRing', Math.min(1, ctx / max)); Nebula.set('#ctxPct', Math.min(100, ctx / max * 100)); Nebula.set('#ctxTok', ctx);
     const ring = $('ctxRing'); ring.classList.toggle('is-bad', ctx / max > .85); ring.classList.toggle('is-warn', ctx / max > .6 && ctx / max <= .85);
     $('model').textContent = s.model || '–';
@@ -499,16 +594,18 @@
       const label = { 'is-work': liveSubs ? `working · ${liveSubs} sub` : main.tool ? main.tool.name : 'working', 'is-think': 'thinking', 'is-wait': 'your turn', 'is-idle': 'idle' }[st];
       tr.append(td0, el('td', '', label), el('td', 'nb-r', subs.length ? `${liveSubs}/${subs.length}` : '–'), el('td', 'nb-r', String(s.tools)),
         el('td', 'nb-r', compact(s.out)), el('td', 'nb-r', s.ctx ? compact(s.ctx) : '–'), el('td', 'nb-r', ago(s.last)));
-      tr.addEventListener('click', () => {
-        if (S.pinned && S.focus === s.id) { S.pinned = false; } else { S.focus = s.id; S.pinned = true; }
-        $('followBtn').setAttribute('aria-pressed', String(!S.pinned));
-        syncGraph(); renderAll();
-      });
+      tr.addEventListener('click', () => pickSession(s.id));
       return tr;
     }));
   }
 
-  function renderAll() { renderNow(); renderTasks(); renderSessions(); renderRank(); }
+  function renderAll() { renderNow(); renderTasks(); renderSessions(); renderRank(); clusterUpdate(); }
+
+  function pickSession(id) {
+    if (S.pinned && S.focus === id) { S.pinned = false; } else { S.focus = id; S.pinned = true; }
+    $('followBtn').setAttribute('aria-pressed', String(!S.pinned));
+    syncGraph(); renderAll();
+  }
 
   /* ---------------------------------------------------------------- controls */
   $('followBtn').addEventListener('click', e => {
@@ -527,6 +624,11 @@
   });
   const savedTheme = localStorage.getItem('cv-theme');
   if (savedTheme && THEMES.includes(savedTheme)) { themeI = THEMES.indexOf(savedTheme); Nebula.setTheme(savedTheme); $('themeBtn').textContent = 'theme · ' + savedTheme; }
+  const showZoom = z => { $('zoomReset').textContent = Math.round(z * 100) + '%'; };
+  $('zoomIn').addEventListener('click', () => api && api.zoom(0.1));
+  $('zoomOut').addEventListener('click', () => api && api.zoom(-0.1));
+  $('zoomReset').addEventListener('click', () => api && api.zoom(0));
+  if (api && api.onZoom) api.onZoom(showZoom);
   $('topBtn').addEventListener('click', e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
     e.currentTarget.setAttribute('aria-pressed', String(on));
@@ -540,7 +642,10 @@
     let ready = false;
     api.onEvents(batch => { if (ready) ingest(batch, true); else early.push(batch); });
     const hello = await api.hello();
-    $('watching').textContent = `watching ${hello.root.replace(/^\/Users\/[^/]+/, '~')}`;
+    if (hello.zoom) showZoom(hello.zoom);
+    $('watching').textContent = `watching ${hello.label || hello.root.replace(/^\/Users\/[^/]+/, '~')}`;
+    if (hello.theme && THEMES.includes(hello.theme)) { themeI = THEMES.indexOf(hello.theme); Nebula.setTheme(hello.theme); $('themeBtn').textContent = 'theme · ' + hello.theme; }
+    setView(view);
     S.replayTools = []; S.replayComms = [];
     hello.replay.sort((a, b) => a.t - b.t);
     ingest(hello.replay, false);
@@ -551,7 +656,9 @@
     const best = [...S.sessions.values()].sort((a, b) => b.last - a.last)[0];
     if (best) S.focus = best.id;
     backfillCharts();
+    S.links.sort((a, b) => a.t - b.t);
     syncGraph(true);
+    clusterUpdate();
     ready = true;
     early.forEach(b => ingest(b, true));
     renderKpis(); renderAll();
@@ -559,6 +666,7 @@
     setInterval(renderNow, 500);
     setInterval(renderKpis, 2000);
     setInterval(() => { renderTasks(); renderSessions(); renderRank(); syncGraph(); }, 2000);
+    setInterval(clusterUpdate, 1000);
     setInterval(() => Nebula.push('#activity', seriesAt(Date.now())), 5000);
     setInterval(() => { Nebula.push('#heat', heatAt(Date.now())); prune(); }, 30e3);
   }

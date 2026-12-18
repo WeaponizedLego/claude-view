@@ -1,0 +1,6 @@
+# Only install package versions that have been public for at least 7 days (in minutes).
+minimumReleaseAge: 10080
+
+# Electron needs its postinstall script to download the app binary.
+allowBuilds:
+  electron: true

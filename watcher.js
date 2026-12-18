@@ -144,7 +144,8 @@ function parseLine(d, ctx) {
 
 function parseTool(b, ev) {
   const name = b.name || '?', i = b.input || {};
-  ev('tool', { id: b.id, name: shortName(name), cat: category(name), detail: detail(name, i) });
+  const file = /^(Read|Edit|Write|MultiEdit|NotebookEdit|NotebookRead)$/.test(name) ? (i.file_path || i.notebook_path || '') : '';
+  ev('tool', { id: b.id, name: shortName(name), cat: category(name), detail: detail(name, i), path: file ? String(file) : undefined });
   if ((name === 'Agent' || name === 'Task') && (i.prompt || i.subagent_type)) {
     ev('spawn', { toolId: b.id, type: i.subagent_type || 'agent', desc: clip(i.description, 80), bg: !!i.run_in_background });
   } else if (name === 'SendMessage') {

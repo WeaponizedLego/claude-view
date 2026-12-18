@@ -2,14 +2,22 @@
 
 A glowing HUD that watches what Claude is doing on this machine. It's pure visual fluff, but the data is real: it tails Claude Code's local session transcripts and turns every tool call, subagent, message and task list into motion.
 
-Built with Electron and [Nebula UI](renderer/vendor/) (no other dependencies).
+![claude-view watching three demo sessions](docs/screenshots/overview.png)
+
+Built with Electron and [Nebula UI](renderer/vendor/), my own small CSS and JavaScript kit for glowing HUD dashboards (MIT licensed, vendored here). There are no other dependencies.
 
 ```bash
-npm install
-npm start
+pnpm install
+pnpm start
 ```
 
+To see it without your own sessions, run `pnpm demo` (see [Demo mode](#demo-mode)).
+
+It uses pnpm (pinned in `package.json`, so `corepack pnpm` works too). [pnpm-workspace.yaml](pnpm-workspace.yaml) only allows package versions that have been public for at least 7 days.
+
 ## What you see
+
+![The cluster view: sessions as task cards holding their agents, a column of tools, and the files they touch](docs/screenshots/cluster.png)
 
 | Panel | Shows |
 |---|---|
@@ -17,7 +25,7 @@ npm start
 | 02 tokens out | output tokens per minute, and thinking seconds per minute |
 | 03 agents live | main agents and subagents that are working right now |
 | 04 context | how full the focused session's context window is |
-| 05 swarm | a 3D constellation: claude in the middle, sessions and their subagents, tool categories around the edge. Each tool call fires a pulse from the agent to the tool, and agent-to-agent traffic (spawns, briefs, reports, SendMessage) pulses pink. Errors pulse red |
+| 05 swarm | **cluster** (default): each session is a task card holding its agents as containers (main + subagents), next to a column of tools and a tree of the files touched in the last 30 min. Every call flies from its container through the tool to the file; edits make the file ripple, errors fly back red, agent-to-agent traffic loops between containers. **galaxy**: the 3D constellation view |
 | 06 now | what the focused session is doing this second, its running subagents, and a transcript tail |
 | 07 activity | calls per minute by category over the last 15 minutes |
 | 08 task list | the focused session's plan (TodoWrite, TaskCreate/Update, or the desktop app's plan) |
@@ -46,13 +54,27 @@ The app only reads. It never writes to Claude's files and makes no network calls
 To see the raw event stream in a terminal:
 
 ```bash
-npm run dump
+pnpm dump
 ```
+
+## Demo mode
+
+```bash
+pnpm demo
+```
+
+[scripts/demo.js](scripts/demo.js) writes made-up sessions to a temp folder and points the app at it, so you can try it or take screenshots without showing your own session titles, prompts or files. It runs three fake projects with subagents, task lists, edits and the odd failing test. It backfills 12 minutes of history, then keeps generating activity until you quit. It never reads or touches `~/.claude`.
+
+`pnpm demo -- --seed=3` gives a different (but repeatable) run. `pnpm demo -- --data-only` only generates the data and prints the `CLAUDE_CONFIG_DIR` to start the app with yourself.
 
 ## Dev aids
 
 ```bash
-CV_SHOT=/tmp/shot.png CV_ZOOM=0.6 npm start   # screenshot after 9 s (CV_DELAY ms), then quit
+CV_SHOT=/tmp/shot.png CV_ZOOM=0.6 pnpm start  # screenshot after 9 s (CV_DELAY ms), then quit
 ```
 
-`CV_KEEP=1` keeps the window open after the screenshot, and `CV_H` sets the window height.
+`CV_KEEP=1` keeps the window open after the screenshot, `CV_W` and `CV_H` set the window size, `CV_THEME=cyan` forces a theme and `CV_LABEL` replaces the folder name in the header. The README screenshots were taken with:
+
+```bash
+CV_THEME=violet CV_SHOT=docs/screenshots/overview.png CV_W=1800 CV_H=1350 CV_ZOOM=0.85 CV_DELAY=15000 pnpm demo
+```
