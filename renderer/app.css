@@ -1,4 +1,7 @@
 html, body { margin: 0; }
+/* browser mode (project page): no window chrome, no zoom or pin controls */
+.is-web .desktop-only { display: none; }
+.is-web .topbar { padding-left: 2px; -webkit-app-region: no-drag; }
 /* a notch larger than Nebula's defaults; the window zoom (⌘+ / ⌘−) scales the rest */
 .nb { --nb-fs-xs: 11px; --nb-fs-sm: 12px; --nb-fs: 13px; --nb-fs-md: 14px; --nb-fs-lg: 19px; --nb-fs-xl: 28px; --nb-row: 24px; }
 body { overflow-x: hidden; }

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-view · mission control for Claude Code</title>
+<meta name="description" content="A glowing desktop HUD that watches your local Claude Code sessions: agents, subagents, tool calls and the files they touch, animated live. Built with Nebula UI.">
+<meta property="og:title" content="claude-view · mission control for Claude Code">
+<meta property="og:description" content="Watch Claude work: sessions as task cards, subagents as containers, every tool call flying to the file it touches.">
+<meta property="og:image" content="screenshots/overview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="renderer/vendor/nebula.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="nb">
+<main class="nb-dash page">
+
+  <header class="topbar">
+    <span class="nb-badge">CV</span>
+    <span class="nb-panel-title">claude-view</span>
+    <nav>
+      <a href="#demo">live demo</a>
+      <a href="#how">how it works</a>
+      <a href="#install">install</a>
+      <a href="#nebula">nebula ui</a>
+    </nav>
+    <a class="nb-btn nb-btn--accent gh" href="https://github.com/WeaponizedLego/claude-view" aria-pressed="true">github ↗</a>
+  </header>
+
+  <div class="nb-grid">
+
+    <!-- hero -->
+    <section class="nb-panel nb-col-7 nb-scan hero" id="top">
+      <header class="nb-panel-head"><span class="nb-badge">01</span><h2 class="nb-panel-title">mission control</h2><span class="nb-panel-meta"><span class="nb-dot is-ok nb-dot--pulse" style="color:var(--nb-ok)"></span>&nbsp; reads your sessions live</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-eyebrow">electron · nebula ui · local only</div>
+        <h1 class="nb-display hero-title">claude-view</h1>
+        <p class="lede">A glowing desktop HUD that watches what Claude Code is doing on your machine. Sessions become task cards, subagents become containers, and every tool call flies to the tool and file it touches.</p>
+        <p class="nb-t3 small">Pure visual fluff, but the data is real: it tails the session transcripts Claude Code already writes to <span class="nb-t1">~/.claude/projects</span>. It only reads, and nothing leaves your machine.</p>
+        <div class="nb-btns cta">
+          <a class="nb-btn" aria-pressed="true" href="#demo">watch the live demo</a>
+          <a class="nb-btn" href="#install">install</a>
+          <a class="nb-btn" href="https://github.com/WeaponizedLego/claude-view">source ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-5" id="p-graph">
+      <header class="nb-panel-head"><span class="nb-badge">02</span><h2 class="nb-panel-title">swarm</h2><span class="nb-panel-meta">sessions · subagents · tools</span></header>
+      <div class="nb-panel-body" style="padding:0">
+        <div class="nb-graph" id="heroGraph" data-nb-graph data-nb-hub="claude" data-nb-seed="5" data-nb-spin="0.05" data-nb-autofocus style="--nb-graph-min:330px"
+             data-nb-nodes="acme-shop|orbit-api|pixel-notes|explore·a3f2|general·9c1e|reviewer·b7d0|read*|edit*|bash*|web*|agents*"
+             data-nb-edges="claude>acme-shop|claude>orbit-api|claude>pixel-notes|acme-shop>explore·a3f2|acme-shop>reviewer·b7d0|orbit-api>general·9c1e|claude>read|claude>edit|claude>bash|claude>web|claude>agents"></div>
+      </div>
+    </section>
+
+    <!-- live demo -->
+    <section class="nb-panel nb-col-12 nb-panel--glow" id="demo">
+      <header class="nb-panel-head">
+        <span class="nb-badge">03</span><h2 class="nb-panel-title">live demo</h2>
+        <span class="nb-panel-meta">the real dashboard on made-up sessions, running in your browser</span>
+      </header>
+      <div class="nb-panel-body" style="padding:0">
+        <div class="stage" id="stage">
+          <iframe src="renderer/index.html" title="claude-view live demo" loading="lazy" tabindex="-1"></iframe>
+        </div>
+      </div>
+      <footer class="nb-panel-foot nb-label foot-row">
+        <span>Three fictional projects with subagents, task lists, edits and the odd failing test. In the app, the same panels watch your real sessions.</span>
+        <a class="nb-btn" href="renderer/index.html" target="_blank" rel="noopener">open full screen ↗</a>
+      </footer>
+    </section>
+
+    <!-- features -->
+    <section class="nb-panel nb-col-3 feat">
+      <header class="nb-panel-head"><span class="nb-badge">04</span><h2 class="nb-panel-title">cluster</h2></header>
+      <div class="nb-panel-body">
+        <div class="nb-h">Sessions as tasks</div>
+        <p>Each session is a card holding its agents as containers: the main agent plus every subagent it starts. Containers pulse while a tool runs, breathe while thinking and dim when done.</p>
+      </div>
+    </section>
+    <section class="nb-panel nb-col-3 feat">
+      <header class="nb-panel-head"><span class="nb-badge">05</span><h2 class="nb-panel-title">calls</h2></header>
+      <div class="nb-panel-body">
+        <div class="nb-h">Every call, animated</div>
+        <p>Calls fly from the container through the tool to the file. Edits ripple the file, errors fly back red, and messages between agents loop from container to container.</p>
+      </div>
+    </section>
+    <section class="nb-panel nb-col-3 feat">
+      <header class="nb-panel-head"><span class="nb-badge">06</span><h2 class="nb-panel-title">now</h2></header>
+      <div class="nb-panel-body">
+        <div class="nb-h">What it's doing this second</div>
+        <p>The running tool and its timer, the task list, context window fill, tokens per minute, a feed of every call and a feed of who said what to whom.</p>
+      </div>
+    </section>
+    <section class="nb-panel nb-col-3 feat">
+      <header class="nb-panel-head"><span class="nb-badge">07</span><h2 class="nb-panel-title">local</h2></header>
+      <div class="nb-panel-body">
+        <div class="nb-h">Read-only, on your machine</div>
+        <p>No hooks, no proxy, no setup in Claude Code. It reads the transcripts that are already there, never writes to them, and makes no network calls apart from two web fonts.</p>
+      </div>
+    </section>
+
+    <!-- how it works -->
+    <section class="nb-panel nb-col-7" id="how">
+      <header class="nb-panel-head"><span class="nb-badge">08</span><h2 class="nb-panel-title">how it works</h2><span class="nb-panel-meta">files → events → panels</span></header>
+      <div class="nb-panel-body">
+        <ul class="nb-checklist how" data-nb-cycle data-nb-mode="progress" data-nb-interval="2400">
+          <li>Claude Code writes every session to <span class="nb-t1">~/.claude/projects</span>, one JSON line per message or tool call, and one file per subagent.</li>
+          <li>The watcher tails those files and turns each new line into a small event: <span class="nb-t1">tool</span>, <span class="nb-t1">spawn</span>, <span class="nb-t1">comm</span>, <span class="nb-t1">tasks</span>, <span class="nb-t1">usage</span>…</li>
+          <li>The dashboard folds the events into sessions, agents and files, and animates the change.</li>
+          <li>Auto-follow tracks the busiest session, but only switches after 20 s of quiet. Click a session to pin it.</li>
+        </ul>
+<pre class="code">// one line of a session transcript becomes one event
+{ "k": "tool", "s": "e9e0d501…", "a": "main",
+  "name": "Edit", "cat": "edit",
+  "path": "/Users/you/code/acme-shop/src/checkout/payment.ts" }</pre>
+      </div>
+    </section>
+
+    <section class="nb-panel nb-col-5" id="install">
+      <header class="nb-panel-head"><span class="nb-badge">09</span><h2 class="nb-panel-title">install</h2><span class="nb-panel-meta">node 20+ · pnpm</span></header>
+      <div class="nb-panel-body">
+        <div class="nb-term term">
+          <div class="nb-term-line nb-prompt">git clone https://github.com/WeaponizedLego/claude-view</div>
+          <div class="nb-term-line nb-prompt">cd claude-view</div>
+          <div class="nb-term-line nb-prompt">pnpm install</div>
+          <div class="nb-term-line nb-prompt">pnpm start <span class="nb-t4"># watch your sessions</span></div>
+          <div class="nb-term-line nb-prompt">pnpm demo &nbsp;<span class="nb-t4"># or try it on made-up ones</span><span class="nb-cursor"></span></div>
+        </div>
+        <ul class="nb-kv">
+          <li><span>needs</span><span>Claude Code, used on the same machine</span></li>
+          <li><span>tested on</span><span>macOS</span></li>
+          <li><span>supply chain</span><span>pnpm, packages ≥ 7 days old</span></li>
+          <li><span>licence</span><span>GPL-3.0</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- nebula ui -->
+    <section class="nb-panel nb-col-12" id="nebula">
+      <header class="nb-panel-head">
+        <span class="nb-badge">10</span><h2 class="nb-panel-title">built with nebula ui</h2>
+        <span class="nb-panel-meta">my css + js kit for glowing hud dashboards · mit</span>
+      </header>
+      <div class="nb-panel-body">
+        <div class="nebula">
+          <div class="nb-stack">
+            <div class="nb-h">Nebula UI kit</div>
+            <p>Every panel on this page and in the app is Nebula UI: a small CSS and JavaScript kit for dense, glowing HUD dashboards. You describe the motion with <span class="nb-t1">data-nb-*</span> attributes, and push live values with <span class="nb-t1">Nebula.set()</span> and <span class="nb-t1">Nebula.push()</span>. It has no dependencies, six themes, and every colour derives from two hues.</p>
+<pre class="code">&lt;section class="nb-panel nb-col-4"&gt;
+  &lt;header class="nb-panel-head"&gt;
+    &lt;span class="nb-badge"&gt;01&lt;/span&gt;
+    &lt;h2 class="nb-panel-title"&gt;ingest&lt;/h2&gt;
+  &lt;/header&gt;
+  &lt;div class="nb-chart" data-nb-chart data-nb-window="60"&gt;&lt;/div&gt;
+&lt;/section&gt;
+
+Nebula.push('#ingest', 241)   // the chart animates</pre>
+            <div class="nb-label">theme · applies to this page and the live demo</div>
+            <div class="nb-btns" id="themes">
+              <button type="button" class="nb-btn" data-theme="violet" aria-pressed="true">violet</button>
+              <button type="button" class="nb-btn" data-theme="cyan" aria-pressed="false">cyan</button>
+              <button type="button" class="nb-btn" data-theme="emerald" aria-pressed="false">emerald</button>
+              <button type="button" class="nb-btn" data-theme="amber" aria-pressed="false">amber</button>
+              <button type="button" class="nb-btn" data-theme="crimson" aria-pressed="false">crimson</button>
+              <button type="button" class="nb-btn" data-theme="graphite" aria-pressed="false">graphite</button>
+            </div>
+          </div>
+
+          <div class="kit">
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-ring</span>
+              <div class="nb-ring" data-nb-ring="30" data-nb-trail="5" style="max-width:150px">
+                <div class="nb-ring-center"><div class="nb-ring-value" style="font-size:28px">24</div><div class="nb-label">segments</div></div>
+              </div>
+            </div>
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-chart</span>
+              <div class="nb-chart" id="kitChart" data-nb-chart data-nb-series="in|out" data-nb-colors="primary|accent" data-nb-window="40" style="--nb-chart-min:150px"></div>
+            </div>
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-jitter</span>
+              <div class="nb-stack-sm" data-nb-jitter="0.35" data-nb-interval="900">
+                <div class="nb-meter"><div class="nb-meter-head"><span>gpu</span><span>live</span></div><div class="nb-bar nb-bar--gradient" style="--v:.72"></div></div>
+                <div class="nb-meter"><div class="nb-meter-head"><span>queue</span><span>live</span></div><div class="nb-bar" style="--v:.44"></div></div>
+                <div class="nb-meter"><div class="nb-meter-head"><span>cache</span><span>live</span></div><div class="nb-bar nb-bar--accent" style="--v:.61"></div></div>
+              </div>
+            </div>
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-feed</span>
+              <ul class="nb-feed nb-scroll kit-feed" id="kitFeed" data-nb-feed data-nb-max="12" data-nb-rate="4" style="--nb-scroll-min:150px"></ul>
+            </div>
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-cycle</span>
+              <ul class="nb-chips" data-nb-cycle data-nb-mode="trail" data-nb-trail="2" data-nb-interval="700" style="--nb-cols:2">
+                <li class="nb-chip">ingest</li><li class="nb-chip">parse</li><li class="nb-chip">fold</li><li class="nb-chip">layout</li><li class="nb-chip">animate</li><li class="nb-chip">repeat</li>
+              </ul>
+            </div>
+            <div class="kit-cell">
+              <span class="nb-tag">data-nb-type</span>
+              <div class="nb-term"><div class="nb-term-line nb-prompt" data-nb-type='["pnpm demo","Nebula.setTheme(\"cyan\")","Nebula.push(\"#feed\", row)"]'></div></div>
+              <span class="nb-tag nb-mt-2">data-nb-count</span>
+              <div class="nb-xl" data-nb-count="12480" data-nb-format="compact">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-foot nb-label">
+    <span>claude-view is GPL-3.0 · Nebula UI is MIT · made by <a href="https://github.com/WeaponizedLego">WeaponizedLego</a></span>
+    <span>A personal project, not affiliated with or endorsed by Anthropic.</span>
+  </footer>
+</main>
+
+<script src="renderer/vendor/nebula.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

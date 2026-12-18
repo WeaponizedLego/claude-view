@@ -7,7 +7,8 @@
   "scripts": {
     "start": "electron .",
     "demo": "node scripts/demo.js",
-    "dump": "node watcher.js"
+    "dump": "node watcher.js",
+    "site": "node scripts/build-site.js --serve 4180"
   },
   "license": "GPL-3.0",
   "devDependencies": {

@@ -21,14 +21,14 @@
       <div class="nb-btns" role="group" aria-label="Focus">
         <button type="button" class="nb-btn" id="followBtn" aria-pressed="true" title="Follow whichever session is most active">follow active</button>
       </div>
-      <div class="nb-btns" role="group" aria-label="Text size">
+      <div class="nb-btns desktop-only" role="group" aria-label="Text size">
         <button type="button" class="nb-btn" id="zoomOut" title="Smaller (⌘−)">A−</button>
         <button type="button" class="nb-btn" id="zoomReset" title="Default size (⌘0)">100%</button>
         <button type="button" class="nb-btn" id="zoomIn" title="Bigger (⌘+)">A+</button>
       </div>
       <div class="nb-btns">
         <button type="button" class="nb-btn" id="themeBtn" title="Cycle colour theme">theme · violet</button>
-        <button type="button" class="nb-btn" id="topBtn" aria-pressed="false" title="Keep the window above others">pin on top</button>
+        <button type="button" class="nb-btn desktop-only" id="topBtn" aria-pressed="false" title="Keep the window above others">pin on top</button>
       </div>
     </div>
   </header>
@@ -188,6 +188,10 @@
 </main>
 
 <script src="vendor/nebula.js" data-nb-manual></script>
+<!-- browser mode only (the project page): run made-up sessions in the page -->
+<script src="../lib/parse.js"></script>
+<script src="../lib/demo-gen.js"></script>
+<script src="web.js"></script>
 <script src="cluster.js"></script>
 <script src="app.js"></script>
 </body>

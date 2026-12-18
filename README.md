@@ -11,7 +11,7 @@ pnpm install
 pnpm start
 ```
 
-To see it without your own sessions, run `pnpm demo` (see [Demo mode](#demo-mode)).
+To see it without your own sessions, run `pnpm demo` (see [Demo mode](#demo-mode)), or try the live demo on the [project page](https://weaponizedlego.github.io/claude-view/).
 
 It uses pnpm (pinned in `package.json`, so `corepack pnpm` works too). [pnpm-workspace.yaml](pnpm-workspace.yaml) only allows package versions that have been public for at least 7 days.
 
@@ -66,6 +66,10 @@ pnpm demo
 [scripts/demo.js](scripts/demo.js) writes made-up sessions to a temp folder and points the app at it, so you can try it or take screenshots without showing your own session titles, prompts or files. It runs three fake projects with subagents, task lists, edits and the odd failing test. It backfills 12 minutes of history, then keeps generating activity until you quit. It never reads or touches `~/.claude`.
 
 `pnpm demo -- --seed=3` gives a different (but repeatable) run. `pnpm demo -- --data-only` only generates the data and prints the `CLAUDE_CONFIG_DIR` to start the app with yourself.
+
+## Project page
+
+[site/](site/) is the project page, built with Nebula UI. It embeds the real dashboard running in browser mode: with no Electron bridge, [renderer/web.js](renderer/web.js) runs the demo generator in the page and feeds it through the same parser the app uses ([lib/](lib/)). `pnpm site` builds it into `_site/` and serves it on http://localhost:4180. The [pages workflow](.github/workflows/pages.yml) deploys it to GitHub Pages on every push to `main` that touches it.
 
 ## Dev aids
 
